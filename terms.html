@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Terms of Service — C-LO Champs</title>
+<meta name="description" content="Terms of Service for C-LO Champs, the street dice game.">
+<style>
+  :root{
+    --ink:#0e1626;          /* near-black navy, body text */
+    --paper:#f5f7fb;        /* cool off-white page */
+    --card:#ffffff;
+    --blue:#1e56d6;         /* brand blue (matches app theme) */
+    --blue-deep:#123a99;
+    --red:#d63636;          /* brand red (dice) */
+    --gold:#d4a843;         /* brand gold (UI accents) */
+    --muted:#5b6577;
+    --line:#dfe4ee;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ── Header: a compact brand band, not a marketing hero ── */
+  header{
+    background:
+      radial-gradient(120% 140% at 50% -20%, #5cb0ff 0%, var(--blue) 45%, var(--blue-deep) 100%);
+    color:#fff;
+    padding:44px 24px 40px;
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  /* faint radiating rays echoing the splash, kept very subtle */
+  header::before{
+    content:"";
+    position:absolute; inset:-40% -10% auto -10%; height:200%;
+    background:
+      repeating-conic-gradient(from 0deg at 50% 0%,
+        rgba(255,255,255,.06) 0deg 3deg, transparent 3deg 9deg);
+    pointer-events:none;
+  }
+  .die{
+    width:52px;height:52px;border-radius:13px;
+    background:linear-gradient(160deg,#f04a4a,#b21c1c);
+    display:inline-grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+    padding:9px; gap:2px; box-shadow:0 6px 18px rgba(0,0,0,.35);
+    position:relative; z-index:1; margin-bottom:16px;
+  }
+  .die span{background:#fff;border-radius:50%;align-self:center;justify-self:center;width:9px;height:9px;}
+  /* Face-5: pips at the four corners + center (grid cells 1,3,5,7,9).
+     Hide the four edge-midpoint cells (2,4,6,8). */
+  .die span:nth-child(2),
+  .die span:nth-child(4),
+  .die span:nth-child(6),
+  .die span:nth-child(8){visibility:hidden;}
+  h1{
+    margin:0; font-size:1.7rem; font-weight:800; letter-spacing:.01em;
+    position:relative; z-index:1;
+  }
+  header .sub{
+    margin:8px 0 0; opacity:.9; font-size:.95rem; position:relative; z-index:1;
+  }
+
+  /* ── Content card ── */
+  main{
+    max-width:760px; margin:-22px auto 60px; padding:0 20px;
+  }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:16px;
+    padding:32px 30px; box-shadow:0 10px 40px rgba(20,40,90,.07);
+  }
+
+  .updated{
+    display:inline-block; font-size:.8rem; color:var(--blue-deep);
+    background:#eaf0ff; border:1px solid #d3e0ff; border-radius:999px;
+    padding:4px 12px; margin-bottom:8px; font-weight:600;
+  }
+
+  /* The key disclosure, boxed like the in-app one so they visibly match */
+  .callout{
+    border:1px solid var(--gold); background:#fbf6e8; border-radius:12px;
+    padding:16px 18px; margin:22px 0; font-weight:600; color:#5a4a1a;
+  }
+
+  h2{
+    font-size:1.15rem; margin:34px 0 6px; color:var(--blue-deep);
+    display:flex; align-items:baseline; gap:10px;
+  }
+  h2 .n{
+    font-size:.78rem; font-weight:800; color:var(--red);
+    border:1.5px solid var(--red); border-radius:6px; padding:1px 7px; line-height:1.4;
+    flex:0 0 auto;
+  }
+  h3{font-size:1rem; margin:20px 0 4px; color:var(--ink);}
+  p{margin:8px 0;}
+  ul{margin:8px 0 8px; padding-left:22px;}
+  li{margin:5px 0;}
+  a{color:var(--blue); text-decoration:none; border-bottom:1px solid #b9ccf5;}
+  a:hover{border-bottom-color:var(--blue);}
+  strong{color:var(--ink);}
+
+  .placeholder{
+    background:#fff3f3; border:1px dashed var(--red); border-radius:6px;
+    padding:1px 6px; font-size:.9em; color:#a12; font-weight:600;
+  }
+
+  hr{border:none; border-top:1px solid var(--line); margin:30px 0;}
+
+  footer{
+    text-align:center; color:var(--muted); font-size:.82rem;
+    padding:0 20px 50px; max-width:760px; margin:0 auto;
+  }
+
+  @media (max-width:600px){
+    .card{padding:24px 18px;}
+    h1{font-size:1.4rem;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="die" aria-hidden="true">
+    <span></span><span></span><span></span>
+    <span></span><span></span><span></span>
+    <span></span><span></span><span></span>
+  </div>
+  <h1>Terms of Service</h1>
+  <p class="sub">C-LO Champs&trade; — street dice game</p>
+</header>
+
+<main>
+  <div class="card">
+    <span class="updated">Last updated: November 21, 2026</span>
+
+    <p>These are the Terms of Service for C-LO Champs&trade; (“C-LO,” “the game,”
+    “we,” or “us”), a street dice game made by 161 Technologies LLC. They are the
+    same terms you accept inside the game before playing. By playing, you agree to
+    the terms below. Please read them carefully.</p>
+
+    <div class="callout">
+      C-LO Champs&trade; is for entertainment only. Chips are virtual, have no cash
+      value, and can never be exchanged for real money or prizes. In-app purchases
+      buy virtual chips and items for use in the game only. You must be 18 or older
+      to play.
+    </div>
+
+    <h2><span class="n">1</span> Entertainment Only</h2>
+    <p>C-LO is a game for entertainment purposes only. It is not real-money
+    gambling. Chips, dice, and all in-game items have no real-world cash value and
+    cannot be exchanged, redeemed, or withdrawn for money or anything of value.</p>
+
+    <h2><span class="n">2</span> No Real-Money Gambling</h2>
+    <p>Playing C-LO does not involve betting or wagering real money, and no real
+    prizes can be won. Practice or success at this game does not imply future
+    success at real-money gambling.</p>
+
+    <h2><span class="n">3</span> Age Requirement</h2>
+    <p>You must be at least 18 years old (or the age of majority in your region, if
+    higher) to play C-LO. By continuing, you confirm that you meet this age
+    requirement.</p>
+
+    <h2><span class="n">4</span> Purchases</h2>
+    <p>Optional in-app purchases (chip packs, dice skins, power-ups) are processed
+    by Google Play or the Apple App Store and are subject to their terms. Purchases
+    unlock virtual items only and are generally non-refundable except as required
+    by law or store policy.</p>
+
+    <h2><span class="n">5</span> Virtual Items</h2>
+    <p>All virtual items remain the property of the game and are licensed, not
+    sold, to you. We may modify, manage, or remove virtual items at our
+    discretion.</p>
+
+    <h2><span class="n">6</span> Fair Play</h2>
+    <p>You agree not to cheat, exploit bugs, use unauthorized software, or
+    otherwise interfere with the game or other players. Accounts found violating
+    these terms may be suspended.</p>
+
+    <h2><span class="n">7</span> Responsible Play</h2>
+    <p>C-LO is meant to be fun. Please play responsibly and take breaks. If gaming
+    stops being enjoyable, we encourage you to step away.</p>
+
+    <h2><span class="n">8</span> Changes to These Terms</h2>
+    <p>We may update these terms from time to time. If we do, you will be asked to
+    review and accept the updated terms before continuing to play. The date at the
+    top of this page shows when they last changed.</p>
+
+    <h2><span class="n">9</span> Contact us</h2>
+    <p>If you have questions about these terms, reach us at:</p>
+    <ul>
+      <li><strong>Email:</strong> <a href="mailto:clochamps@gmail.com">clochamps@gmail.com</a></li>
+      <li><strong>Mailing address:</strong> 161 Technologies LLC, 30 N Gould St Ste N, Sheridan, WY 82801, United States</li>
+    </ul>
+
+    <hr>
+    <p style="font-size:.85rem;color:var(--muted);">
+      In the game, you accept these terms by tapping “I Agree” before you play.
+      See also our <a href="/privacy.html">Privacy Policy</a> and
+      <a href="/delete-account.html">account deletion</a> page.
+    </p>
+  </div>
+</main>
+
+<footer>
+  © <span id="yr"></span> 161 Technologies LLC. C-LO Champs&trade; is a trademark of 161 Technologies LLC.
+</footer>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
