@@ -38,7 +38,7 @@
   // installed device can sit on an old build indefinitely, and uninstalling
   // the app does NOT clear it (the game lives in Chrome's storage for the
   // origin, not in the TWA shell).
-  window.CLO_BUILD = '2026-11-21a';
+  window.CLO_BUILD = '2026-11-29a';
   // 11-18a: ADS_LIVE. The game runs inside Chrome (the Play app is a Trusted
   // Web Activity), so the AdMob SDK cannot be reached from this page; real
   // rewarded video needs a native bridge + Google's server-side reward
@@ -6963,7 +6963,7 @@ let _referralClaimAt=0,_referralClaimBusy=false,_referralClaimPromise=null;
 // Billing ledgers. verifyPurchase (Cloud Function) is their only writer; the
 // client only ever DRAINS them, exactly like the referral credit.
 const SERVER_OWNED_FIELDS=['pendingReferralCredit','referralsCredited','createdAt',
-  'pendingPurchaseCredit','pendingFreeRollSkips'];
+  'pendingPurchaseCredit','pendingFreeRollSkips','pendingLuckyRolls'];   // 11-29a: Lucky Dice ledger
 // Repaint every on-screen chip count from `balance`. updateTopChips() only
 // covers the in-game pill, so a balance change that lands while the LOBBY is
 // showing (a referral claim, a held rank-up bonus) used to update the money
@@ -7469,6 +7469,9 @@ window.addEventListener('load',()=>{
             // Inside the Play app: finish any purchase Play still holds
             // (consume + credit). No-op in a browser.
             setTimeout(()=>{ try{ restorePurchases(); }catch(_){} },4000);
+            // 11-29a: Lucky Dice paid for but not yet handed over (app died
+            // between the receipt and the grant) — drain the ledger now.
+            if((_profile.pendingLuckyRolls||0)>0)setTimeout(()=>{ try{ claimLuckyRolls(); }catch(_){} },2500);
             // Ensure dice-shop fields exist for older profiles
             if(!_profile.diceSkin)_profile.diceSkin='red';
             if(!_profile.ownedDice)_profile.ownedDice=['red','blue','green','black','white','multi'];
@@ -8097,7 +8100,10 @@ function goToChipShop(returnTo){
     grid.appendChild(card);
   });
   // ── Remove Ads card (one-time IAP) — spans full width below chip packs ──
+  // 11-29a: only while ads are actually running. Selling "remove ads" with
+  // ADS_LIVE off would charge $4.99 for nothing.
   const owned=adsRemoved();
+  if(adsLive()){
   const adCard=document.createElement('div');
   adCard.className='cs-tier cs-removeads'+(owned?' owned':'');
   adCard.innerHTML=
@@ -8109,6 +8115,7 @@ function goToChipShop(returnTo){
       : `<button class="cs-buy ra-buy">$${REMOVE_ADS_PRODUCT.price}</button>`);
   if(!owned)adCard.onclick=()=>buyRemoveAds();
   grid.appendChild(adCard);
+  }
   // ── Restore purchases (Oct 13 2026) — on-demand Play sweep with visible
   // results. Also the Play-recommended "restore" affordance.
   const rs=document.createElement('button');
@@ -8341,6 +8348,13 @@ function _grantChipsLocal(t){
 
 // ── Remove Ads (one-time, non-consumable IAP) ───────────────────────────
 const REMOVE_ADS_PRODUCT={productId:'clo_remove_ads', price:'4.99'};
+// 11-29a: dice shop SKUs. Premium skins are one-time entitlements (Play keeps
+// them forever, restorePurchases re-grants them on a new phone); Lucky Dice is
+// a consumable — 3 rolls per purchase, credited through the pendingLuckyRolls
+// ledger that only verifyPurchase writes.
+const DICE_SKU={gold:'clo_dice_gold',plat:'clo_dice_plat',golddia:'clo_dice_golddia',platdia:'clo_dice_platdia',rwb:'clo_dice_rwb'};
+const LUCKY_DICE_PRODUCT={productId:'clo_lucky_dice',price:'9.99',rolls:3};
+function diceSkinBySku(sku){ for(const k in DICE_SKU)if(DICE_SKU[k]===sku)return k; return null; }
 
 // True once the player owns the no-ads upgrade.
 function adsRemoved(){ return !!(_profile&&_profile.adsRemoved); }
@@ -8354,6 +8368,7 @@ function applyAdState(){
 }
 
 async function buyRemoveAds(){
+  if(!adsLive()){ showToast('There are no ads to remove right now'); return; }   // 11-29a
   if(adsRemoved()){ showToast('Ads already removed ✅'); return; }
   // Non-consumable. Inside the Play app: Play Billing → verifyPurchase sets
   // adsRemoved on the server doc → we mirror it locally. In a plain browser
@@ -8462,7 +8477,7 @@ const PLAY_STORE_URL='https://play.google.com/store/apps/details?id=com.clochamp
 // else (clo_remove_ads) is a one-time, non-consumable entitlement.
 const STORE_CONSUMABLES=new Set(['clo_chips_10k','clo_chips_60k','clo_chips_150k',
   'clo_chips_350k','clo_chips_1m','clo_chips_5m','clo_chips_15m','clo_chips_25m',
-  'clo_chips_50m','clo_chips_100m','clo_free_roll_skip']);
+  'clo_chips_50m','clo_chips_100m','clo_free_roll_skip','clo_lucky_dice']);   // 11-29a: + Lucky Dice
 let _storeService=null,_storeProbe=null,_storeBusy=false,_restoreRan=false;
 // 11-01b: the busy latch used to stay on forever if any step after the Play
 // sheet never settled (Nov 1: chips landed, then the post-purchase clean-up
@@ -8574,7 +8589,7 @@ async function _storeFinish(service,productId,purchaseToken,paymentResponse){
       try{ await service.consume(purchaseToken); console.log('[billing] consumed',productId); return; }
       catch(e){ console.warn('[billing] consume failed (attempt '+(attempt+1)+'):',e); await new Promise(r=>setTimeout(r,1200)); }
     }
-    showToast('Chips credited — tap ↻ Restore purchases if the pack shows as owned');
+    showToast('Purchase credited — tap ↻ Restore purchases if it shows as owned');
   }
 }
 // Apply a verified grant locally. Chips come through the ledger claim;
@@ -8597,6 +8612,58 @@ async function _storeApplyGrant(result){
     // (claimFreeRollSkip's transaction is the real authority.)
     _profile.pendingFreeRollSkips=(_profile.pendingFreeRollSkips||0)+1;
   }
+  // 11-29a: dice skin — the server already put it in ownedDice (arrayUnion);
+  // mirror it here so the shop flips at once and the next save carries it.
+  // Equip on a fresh buy, not on a boot-time restore of something old.
+  else if(result.grant==='dice'&&result.skin&&_profile){
+    if(!_profile.ownedDice)_profile.ownedDice=[];
+    const fresh=!_profile.ownedDice.includes(result.skin);
+    if(fresh)_profile.ownedDice.push(result.skin);
+    if(!result.already||fresh){
+      if(!result.already)_profile.diceSkin=result.skin;
+      _saveDiceProfile();
+      const d=DICE_CATALOG.find(x=>x.id===result.skin);
+      if(!result.already)showToast('🎲 '+(d?d.name:'New')+' dice unlocked & equipped!');
+      if(typeof soundWin==='function'&&!result.already)soundWin();
+    }
+    if(document.getElementById('screen-diceshop')&&document.getElementById('screen-diceshop').classList.contains('active'))renderDiceShop();
+  }
+  // 11-29a: Lucky Dice — drain the ledger into luckyUses (transaction below).
+  else if(result.grant==='lucky'){
+    if(!result.already&&_profile)_profile.pendingLuckyRolls=(_profile.pendingLuckyRolls||0)+(result.rolls||3);
+    await claimLuckyRolls();
+  }
+}
+// 11-29a: Lucky Dice ledger → luckyUses. verifyPurchase adds 3 per purchase to
+// pendingLuckyRolls; this moves ALL of it onto luckyUses in one transaction and
+// zeroes the ledger. Called right after a purchase and once at boot (a phone
+// that died between paying and this step still gets its rolls).
+let _luckyClaimBusy=false;
+async function claimLuckyRolls(){
+  _storeRecoverUid();
+  if(_luckyClaimBusy||storeBlockReason()!=='ok')return 0;
+  _luckyClaimBusy=true;
+  try{
+    const ref=_db.collection('players').doc(_uid);
+    const got=await _db.runTransaction(async tx=>{
+      const snap=await tx.get(ref); if(!snap.exists)return 0;
+      const d=snap.data(); const n=d.pendingLuckyRolls;
+      if(typeof n!=='number'||n<=0)return 0;
+      const uses=(typeof d.luckyUses==='number'?d.luckyUses:0)+n;
+      tx.set(ref,{luckyUses:uses,pendingLuckyRolls:0},{merge:true});
+      return n;
+    });
+    if(got>0&&_profile){
+      _profile.luckyUses=(_profile.luckyUses||0)+got;
+      _profile.pendingLuckyRolls=0;
+      saveLocalProfile(_profile);
+      showToast('🍀 Lucky Dice active — '+_profile.luckyUses+' lucky roll'+(_profile.luckyUses===1?'':'s')+'!');
+      if(typeof soundWin==='function')soundWin();
+      if(document.getElementById('screen-diceshop')&&document.getElementById('screen-diceshop').classList.contains('active'))renderDiceShop();
+    }
+    return got;
+  }catch(e){ console.warn('[billing] lucky claim deferred:',e&&e.code?e.code:e); return 0; }
+  finally{ _luckyClaimBusy=false; }
 }
 async function storeBuy(productId){
   if(_storeBusy){
@@ -8693,6 +8760,8 @@ async function restorePurchases(verbose){
       if(!productId||!token)continue;
       // Remove Ads already owned locally — nothing to do, skip the round trip.
       if(productId==='clo_remove_ads'&&adsRemoved())continue;
+      // 11-29a: same for a dice skin this profile already holds.
+      { const sk=diceSkinBySku(productId); if(sk&&_profile&&(_profile.ownedDice||[]).includes(sk))continue; }
       try{
         const result=await _storeVerify(productId,token);
         if(result.ok){
@@ -8715,7 +8784,7 @@ function showStoreOnlyNotice(what){
     <div class="popup-card confirm-card buy-confirm-card">
       <div class="buy-confirm-icon">🪙</div>
       <div class="confirm-title">${_dlgEscape(what||'Purchases')}</div>
-      <div class="confirm-sub">Chip purchases are made through the C-LO Champs Android app. Your account, chips and stats carry over — sign in with the same Google account.</div>
+      <div class="confirm-sub">Purchases are made through the C-LO Champs Android app. Your account, chips and stats carry over — sign in with the same Google account.</div>
       <div class="confirm-btn-row">
         <button class="popup-btn popup-btn-secondary" id="store-only-close">Not now</button>
         <button class="popup-btn buy-confirm-go" id="store-only-go">Get the app</button>
@@ -14434,7 +14503,20 @@ function equipDice(id){
 async function buyDiceSkin(id){
   const d=DICE_CATALOG.find(x=>x.id===id);
   if(!d)return;
-  // ── STORE BILLING SWAP-POINT ──
+  // 11-29a: premium skins are real Play Billing inside the Android app. The
+  // skin is granted by verifyPurchase (ownedDice arrayUnion) and mirrored in
+  // _storeApplyGrant; this function never hands one out on its own say-so.
+  if(d.tier!=='free'){
+    const sku=DICE_SKU[id];
+    if(sku&&await storeReady()){ await storeBuy(sku); return; }
+    if(!billingPreviewAllowed()){
+      if(sku)showStoreOnlyNotice(d.name+' Dice');
+      else showToast(d.name+' dice \u2014 coming soon \ud83d\udd12');   // no Play product yet (country flags)
+      return;
+    }
+  }
+  // Tester override only (localStorage.clo_billing_preview='1'): the old
+  // preview dialog, grants locally, no charge.
   const ok=await confirmPurchase({
     icon:'🎲',
     title:`${d.name} Dice`,
@@ -14451,7 +14533,11 @@ async function buyDiceSkin(id){
   renderDiceShop();
 }
 async function buyLuckyDice(){
-  // ── STORE BILLING SWAP-POINT ──
+  // 11-29a: consumable Play product. Rolls land via pendingLuckyRolls →
+  // claimLuckyRolls(); nothing is added locally until the server has verified.
+  if(await storeReady()){ await storeBuy(LUCKY_DICE_PRODUCT.productId); return; }
+  if(!billingPreviewAllowed()){ showStoreOnlyNotice('Lucky Dice'); return; }
+  // Tester override only — preview dialog, local grant, no charge.
   const ok=await confirmPurchase({
     icon:'🍀',
     title:'Lucky Dice',
