@@ -38,7 +38,7 @@
   // installed device can sit on an old build indefinitely, and uninstalling
   // the app does NOT clear it (the game lives in Chrome's storage for the
   // origin, not in the TWA shell).
-  window.CLO_BUILD = '2026-11-18a';
+  window.CLO_BUILD = '2026-11-21a';
   // 11-18a: ADS_LIVE. The game runs inside Chrome (the Play app is a Trusted
   // Web Activity), so the AdMob SDK cannot be reached from this page; real
   // rewarded video needs a native bridge + Google's server-side reward
@@ -107,7 +107,7 @@
      Pointing it at the existing icon PNG costs nothing and clears the noise. -->
 <link rel="icon" type="image/png" href="/icon-192.png">
 
-<title>C-LO Champs</title>
+<title>C-LO Champs™</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;600&family=Titan+One&display=swap" rel="stylesheet">
@@ -6106,7 +6106,7 @@ html,body{
     <div class="tos-modal-scroll">
       <p class="tos-intro">Welcome to C-LO. By playing, you agree to the terms below. Please read them carefully.</p>
 
-      <div class="tos-disclosure">C-LO Champs is for entertainment only. Chips are virtual, have no cash value, and can never be exchanged for real money or prizes. In-app purchases buy virtual chips and items for use in the game only. You must be 18 or older to play.</div>
+      <div class="tos-disclosure">C-LO Champs™ is for entertainment only. Chips are virtual, have no cash value, and can never be exchanged for real money or prizes. In-app purchases buy virtual chips and items for use in the game only. You must be 18 or older to play.</div>
 
       <h3>1. Entertainment Only</h3>
       <p>C-LO is a game for entertainment purposes only. It is not real-money gambling. Chips, dice, and all in-game items have no real-world cash value and cannot be exchanged, redeemed, or withdrawn for money or anything of value.</p>
@@ -7637,7 +7637,8 @@ window.addEventListener('pagehide',()=>{
 // a player who installs from Play keeps their chips). Everyone else — iOS,
 // desktop, already-installed, inside the Play app — is unchanged. For a
 // device test before the flip: localStorage.clo_store_live='1'.
-const PLAY_STORE_LIVE=false;
+// 11-21a (launch): ON. Production listing is public from Nov 21 2026.
+const PLAY_STORE_LIVE=true;
 function installStoreMode(){
   let ov=null; try{ ov=localStorage.getItem('clo_store_live'); }catch(_){}
   const live=ov==='1'?true:ov==='0'?false:PLAY_STORE_LIVE;
@@ -15793,7 +15794,7 @@ function promptMilestoneShare(ordStr,handName,bonusAmount){
   if(navigator.share){
     showShareModal(ordStr,handName,bonusAmount,()=>{
       navigator.share({
-        title:'C-LO Champs',
+        title:'C-LO Champs™',
         text:text,
         url:url
       }).catch(()=>{/* user cancelled — silent */});
@@ -15987,7 +15988,7 @@ function promptGenericShare(opts){
   const url=shareRefUrl();
   if(navigator.share){
     showGenericShareModal(o,()=>{
-      navigator.share({title:'C-LO Champs',text:text,url:url})
+      navigator.share({title:'C-LO Champs™',text:text,url:url})
         .catch(()=>{/* user cancelled — silent */});
     });
     return;
